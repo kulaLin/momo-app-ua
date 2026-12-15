@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         momo 購物網 App user-agent
 // @namespace    momo-app-ua
-// @version      1.2.0
+// @version      1.3.0
 // @description  用 MOMOSHOP App 的 user-agent 重新向伺服器要頁面，讓 momo 回傳 App 版內容
 // @homepageURL  https://github.com/kulaLin/momo-app-ua
 // @updateURL    https://raw.githubusercontent.com/kulaLin/momo-app-ua/main/momo-app-ua.user.js
@@ -25,6 +25,7 @@
   // false：只改前端的 navigator.userAgent
   const REFETCH_WITH_APP_UA = true;
 
+  const SKIP_KEY = 'momo-app-ua-skip';
   const page = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   const log = (...args) => console.log('[momo-app-ua]', ...args);
 
@@ -55,21 +56,47 @@
   if (!REFETCH_WITH_APP_UA) return;
   if (window.top !== window.self) return; // 只處理最上層頁面，不處理 iframe
 
+  // 上一次重抓失敗時會設這個旗標，這次就照原樣載入
+  if (sessionStorage.getItem(SKIP_KEY)) {
+    sessionStorage.removeItem(SKIP_KEY);
+    log('上次重抓失敗，這次顯示原本的頁面');
+    return;
+  }
+
   // 先把原本（電腦版）的畫面藏起來，避免換頁前閃一下。
   // 注意：不能用 window.stop()，它會讓之後換上去的頁面載不到 CSS 和 JS（v1.1 跑版的原因）。
   const hide = document.createElement('style');
   hide.textContent = 'html{visibility:hidden!important}';
   (document.head || document.documentElement).appendChild(hide);
 
+  // 擋掉原本（電腦版）頁面的所有 <script>，不讓它的程式跑起來。
+  // 否則電腦版的程式先啟動的話，換頁後它還活著，會把畫面畫回「APP限定」
+  // （v1.2 第一次進去失敗、重新整理才成功的原因）。
+  const blocker = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeName === 'SCRIPT') node.type = 'javascript/blocked';
+      }
+    }
+  });
+  blocker.observe(document, { childList: true, subtree: true });
+
+  // 原本頁面的程式已經被擋掉了，失敗時要重新載入才能看到原本的頁面
   const showOriginal = (reason) => {
-    console.warn('[momo-app-ua] 重抓失敗：' + reason + '，顯示原本的頁面');
-    hide.remove();
+    console.warn('[momo-app-ua] 重抓失敗：' + reason + '，重新載入原本的頁面');
+    blocker.disconnect();
+    sessionStorage.setItem(SKIP_KEY, '1');
+    location.reload();
   };
 
   const replaceDocument = (html) => {
+    blocker.disconnect();
+    // 保險起見，清掉原本頁面可能留下的 Next.js / webpack 全域狀態
     try {
-      // 清掉原本頁面留下的 Next.js 資料佇列，讓新頁面從頭來
       delete page.__next_f;
+      for (const key of Object.keys(page)) {
+        if (key.startsWith('webpackChunk')) delete page[key];
+      }
     } catch (e) {
       /* 不影響 */
     }
