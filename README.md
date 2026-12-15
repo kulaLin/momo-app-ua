@@ -2,6 +2,8 @@
 
 Tampermonkey 腳本：用 momo 購物 App 的 user-agent 瀏覽 momo 購物網，讓網站回傳 App 版頁面（例如 App 限定的天天簽到）。
 
+腳本只在活動頁（`ma.momoshop.com.tw`）生效，購物車、商品頁等其他頁面不處理。要在其他頁面啟用，在腳本開頭多加一行 `@match`。
+
 ## 安裝
 
 1. 瀏覽器先裝好 [Tampermonkey](https://www.tampermonkey.net/)。

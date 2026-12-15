@@ -1,12 +1,15 @@
 // ==UserScript==
 // @name         momo 購物網 App user-agent
 // @namespace    momo-app-ua
-// @version      1.3.0
+// @version      1.3.1
 // @description  用 MOMOSHOP App 的 user-agent 重新向伺服器要頁面，讓 momo 回傳 App 版內容
 // @homepageURL  https://github.com/kulaLin/momo-app-ua
 // @updateURL    https://raw.githubusercontent.com/kulaLin/momo-app-ua/main/momo-app-ua.user.js
 // @downloadURL  https://raw.githubusercontent.com/kulaLin/momo-app-ua/main/momo-app-ua.user.js
-// @match        *://*.momoshop.com.tw/*
+// 只在活動頁（ma.momoshop.com.tw，例如天天簽到）生效。
+// 購物車、商品頁等其他頁面不處理，否則會壞掉（v1.3.0 購物車空白的原因）。
+// 要在其他頁面啟用，照下面的格式多加一行 @match。
+// @match        *://ma.momoshop.com.tw/*
 // @run-at       document-start
 // @sandbox      raw
 // @grant        GM_xmlhttpRequest
